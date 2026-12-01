@@ -475,6 +475,7 @@ panelLayouts:{pc:{x:20,y:20,w:60,h:60},mobile:{x:8,y:20,w:84,h:55}},
 panelColor:'#202124',
 panelOpacity:90,
 panelSeconds:0,
+panelUntilClose:false,
 uiButtonText:'ボタン',
 uiButtonWidth:180,
 uiButtonHeight:56,
@@ -2084,7 +2085,12 @@ node.panelItems ||= [];
 let selectedId=node.panelItems[0]?.id||null;
 const screen=getActiveLayout();
 settingsPanel.innerHTML=`<div class="settings-title">パネル</div>
-<div class="setting-group"><label class="setting-label">表示時間： <input id="uiPanelSeconds" class="number-input" type="number" min="0" step="0.1" style="width:90px" value="${Math.max(0,Number(node.panelSeconds)||0)}"> 秒</label></div>
+<div class="setting-group">
+<label id="uiPanelSecondsLabel" class="setting-label" style="opacity:${node.panelUntilClose===true?0.4:1}">表示時間： <input id="uiPanelSeconds" class="number-input" type="number" min="0" step="0.1" style="width:90px" value="${Math.max(0,Number(node.panelSeconds)||0)}" ${node.panelUntilClose===true?'disabled':''}> 秒</label>
+</div>
+<div class="setting-group">
+<label><input id="uiPanelUntilClose" type="checkbox" ${node.panelUntilClose===true?'checked':''}> 閉じるボタンが押されるまで表示</label>
+</div>
 <div class="setting-group"><label class="setting-label">パネルの色 <input id="uiPanelColor" type="color" value="${/^#[0-9a-f]{6}$/i.test(node.panelColor||'')?node.panelColor:'#202124'}"></label></div>
 <div class="setting-group"><label class="setting-label">透明度 <input id="uiPanelOpacity" type="range" min="0" max="100" value="${Math.max(0,Math.min(100,Number(node.panelOpacity??90)))}"> <span id="uiPanelOpacityLabel"></span></label></div>
 <div class="setting-group"><div class="setting-label">配置（${state.displayMode==='mobile'?'スマホ':'PC'}）</div><div id="uiPanelEditor" class="media2d-editor" style="aspect-ratio:${screen.width}/${screen.height}"><canvas id="uiPanelBackground"></canvas><div id="uiPanelEditorBox"></div></div><div class="pan-help">パネル：ドラッグで移動、四隅でサイズ変更。要素もドラッグして配置できます。</div></div>
@@ -2110,6 +2116,12 @@ opacityLabel.textContent=`${opacity.value}%`;
 $('uiPanelColor').addEventListener('input',e=>{node.panelColor=e.target.value;updateColor();});
 opacity.addEventListener('input',e=>{node.panelOpacity=Number(e.target.value);updateColor();});
 $('uiPanelSeconds').addEventListener('change',e=>{node.panelSeconds=Math.max(0,Number(e.target.value)||0);e.target.value=node.panelSeconds;});
+
+$('uiPanelUntilClose').addEventListener('change',e=>{
+node.panelUntilClose=e.target.checked;
+$('uiPanelSeconds').disabled=node.panelUntilClose;
+$('uiPanelSecondsLabel').style.opacity=node.panelUntilClose?'0.4':'1';
+});
 const attachDrag=(target,position,onEnd)=>{
 let drag=null;
 target.addEventListener('pointerdown',e=>{
@@ -2275,7 +2287,7 @@ panel.append(el);
 }
 media2DLayer.append(panel);
 const seconds=Math.max(0,Number(node.panelSeconds)||0);
-if(seconds>0)schedulePreviewBranch(seconds,hide);
+if(node.panelUntilClose!==true&&seconds>0)schedulePreviewBranch(seconds,hide);
 return panel;
 }
 // Frame-in: target is sphere-anchored; frame is viewport-anchored.
@@ -10815,7 +10827,7 @@ const world=lastPanoramaPreviewWorld.get(canvas);
 if(world)drawPanoramaPreview(canvas,world);
 }
 const clickNode=getNode(state.selectedNodeId);
-if(clickNode?.type==='click'){
+if(clickNode?.type==='click'||clickNode?.type==='itemUse'){
 const source=findPreviousClickMediaNode(clickNode.id);
 if(source)drawClickLassoOverlay(clickNode,source);
 }
