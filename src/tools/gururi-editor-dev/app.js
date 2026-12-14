@@ -9618,7 +9618,7 @@ if(!confirm('現在の編集内容を読み込んだプロジェクトで置き�
 await openGartProject(file);
 });
 
-async function exportPlayableWork(fileName,saveHandle=null){
+async function exportPlayableWork(fileName,saveHandle=null,separateAssets=false){
 const button=document.getElementById('exportWorkBtn');
 const confirmButton=document.getElementById('exportConfirmBtn');
 button.disabled=true;
@@ -9632,7 +9632,7 @@ if(!state.worldFolders.length||!state.worldFolders[0]?.id)throw new Error('開�
 setSaveProgress(5,'作品データを準備しています…');
 const metadata={
 format:'gururi-exported-work',version:2,
-title,author,coverImage,
+title,author,coverImage:separateAssets?'thumbnail.png':coverImage,
 startFolderId:state.worldFolders[0].id,
 worldFolders:structuredClone(state.worldFolders),
 displayMode:state.displayMode,
@@ -9664,13 +9664,13 @@ if(item.fileType==='pngseq'){
 if(!media?.frameFiles?.length)throw new Error(item.fileName+' の連番PNGがありません。');
 const frames=[];
 for(let j=0;j<media.frameFiles.length;j++){
-const f=media.frameFiles[j];frames.push(await toBase64(f));
+const f=media.frameFiles[j];if(!separateAssets)frames.push(await toBase64(f));
 entries.push({name:item.path+String(j).padStart(5,'0')+'.png',data:f});
 }
-embeddedMedia.push({id:item.id,frames});
+if(!separateAssets)embeddedMedia.push({id:item.id,frames});
 }else{
 if(!media?.sourceFile)throw new Error(item.fileName+' の元ファイルがありません。');
-embeddedMedia.push({id:item.id,base64:await toBase64(media.sourceFile)});
+if(!separateAssets)embeddedMedia.push({id:item.id,base64:await toBase64(media.sourceFile)});
 entries.push({name:item.path,data:media.sourceFile});
 }
 setSaveProgress(20+Math.round((i+1)/Math.max(1,metadata.media.length)*45),'素材をまとめています…');
@@ -9702,6 +9702,7 @@ if(editorHome)editorHome.style.display='none';
 try{
 const data=window.GURURI_EXPORTED_WORK;
 const encoded=window.GURURI_EMBEDDED_MEDIA;
+const separateAssets=encoded===null;
 launch.replaceChildren();
 const launchTitle=document.createElement('h1');
 launchTitle.textContent='MADE WITH GURURI';
@@ -9728,20 +9729,50 @@ const parts=[];
 for(let i=0;i<text.length;i+=32768){const binary=atob(text.slice(i,i+32768));const bytes=new Uint8Array(binary.length);for(let j=0;j<bytes.length;j++)bytes[j]=binary.charCodeAt(j);parts.push(bytes);}
 return new File(parts,name,{type});
 }
+let localFiles=null;
+if(separateAssets&&location.protocol==='file:'&&data.media.length){
+localFiles=await new Promise(resolve=>{
+loadingLabel.textContent='展開したZIPのフォルダを選択してください / Select the extracted ZIP folder';
+const input=document.createElement('input');
+input.type='file';input.setAttribute('webkitdirectory','');input.multiple=true;input.hidden=true;
+const button=document.createElement('button');button.type='button';button.textContent='フォルダを選択 / Select folder';
+launch.append(button,input);
+button.onclick=()=>input.click();
+input.onchange=()=>{
+const files=new Map(Array.from(input.files,file=>[file.webkitRelativePath.split('/').slice(1).join('/'),file]));
+if(!data.media.every(item=>item.fileType==='pngseq'?item.frameNames.every((_,i)=>files.has(item.path+String(i).padStart(5,'0')+'.png')):files.has(item.path))){
+loadingLabel.textContent='素材が不足しています。展開したZIPのルートフォルダを選択してください。';input.value='';return;
+}
+button.remove();input.remove();resolve(files);
+};
+});
+}
+async function loadAsset(path,mime,name){
+let blob;
+if(localFiles){blob=localFiles.get(path);if(!blob)throw new Error(path+' が見つかりません。');}
+else{const response=await fetch(new URL(path,document.baseURI));if(!response.ok)throw new Error(path+' を読み込めませんでした。');blob=await response.blob();}
+return new File([blob],name,{type:mime});
+}
 for(let mediaIndex=0;mediaIndex<data.media.length;mediaIndex++){
 const item=data.media[mediaIndex];
 updateLoading(10+80*mediaIndex/Math.max(1,data.media.length),'素材を読み込んでいます…');
 await yieldToBrowser();
-const entry=encoded.find(e=>e.id===item.id);
-if(!entry)throw new Error(item.fileName+' が見つかりません。');
+const entry=separateAssets?null:encoded.find(e=>e.id===item.id);
+if(!separateAssets&&!entry)throw new Error(item.fileName+' が見つかりません。');
 if(item.fileType==='pngseq'){
-if(!Array.isArray(entry.frames)||entry.frames.length!==item.frameNames?.length)throw new Error('連番PNGが不足しています。');
-const frames=entry.frames.map((value,i)=>fromBase64(value,'image/png',item.frameNames[i]));
+if(!Array.isArray(item.frameNames)||!item.frameNames.length)throw new Error('連番PNGが不足しています。');
+let frames=[];
+if(separateAssets){
+for(let i=0;i<item.frameNames.length;i++)frames.push(await loadAsset(item.path+String(i).padStart(5,'0')+'.png','image/png',item.frameNames[i]));
+}else{
+if(!Array.isArray(entry.frames)||entry.frames.length!==item.frameNames.length)throw new Error('連番PNGが不足しています。');
+frames=entry.frames.map((value,i)=>fromBase64(value,'image/png',item.frameNames[i]));
+}
 const imported=await importPngSequence(frames,Number(item.fps)||8,true);
 imported.id=item.id;imported.fileName=item.fileName;
 }else{
 const mime=item.fileType==='png'?'image/png':item.fileType==='jpg'?'image/jpeg':'video/mp4';
-const file=fromBase64(entry.base64,mime,item.fileName);
+const file=separateAssets?await loadAsset(item.path,mime,item.fileName):fromBase64(entry.base64,mime,item.fileName);
 const imported=await importMediaFile(file);
 imported.id=item.id;
 }
@@ -9798,7 +9829,7 @@ const escapeInline=code=>code.replace(/<\/script/gi,'<\\/script');
 const baseHtml=sourceFiles['index.html'];
 if(!baseHtml.includes('<script src="app.js"></script>')||!baseHtml.includes('<link rel="stylesheet" href="style.css">'))throw new Error('HTML構造が想定と異なります。');
 const json=JSON.stringify(metadata).replace(/</g,'\\u003c');
-const embedded=JSON.stringify(embeddedMedia).replace(/</g,'\\u003c');
+const embedded=JSON.stringify(separateAssets?null:embeddedMedia).replace(/</g,'\\u003c');
 const launchHtml='<div id="gururiLaunch">作品を準備しています…</div>';
 const viewerHtml=baseHtml
 .replace('<title>ぐるりエディタ</title>','<title>'+title.replace(/[&<>"']/g,'')+'</title>')
@@ -9936,7 +9967,7 @@ console.warn('保存場所の選択を利用できませんでした。通常の
 }
 exportConfirmBtn.disabled=true;
 try{
-await exportPlayableWork(fileName,handle);
+await exportPlayableWork(fileName,handle,document.getElementById('exportFormat').value==='separate');
 }finally{
 exportConfirmBtn.disabled=false;
 }
@@ -10861,3 +10892,5 @@ if(source)drawClickLassoOverlay(clickNode,source);
 });
 });
 editorSettingsResizeObserver.observe(settingsPanel);
+
+

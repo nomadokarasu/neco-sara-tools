@@ -17,7 +17,7 @@
 <div id="editorHomeHero" class="editor-home__hero">
 <img id="editorHomeHeroImage" src="./images/gururi-editor-hero.png" alt="">
 </div>
-<p class="editor-home__version">ver.0.1.128</p>
+<p class="editor-home__version">ver.0.1.129</p>
 <h1 class="editor-home__title has-logo" id="editorHomeTitle" aria-label="ぐるりエディタ">
 <img id="editorHomeLogoJa" class="editor-home__title-image" src="./images/home-title-ja.png" alt="" aria-hidden="true">
 <img id="editorHomeLogoEn" class="editor-home__title-image" src="./images/home-title-en.png" alt="" aria-hidden="true">
@@ -52,7 +52,7 @@
 <header class="topbar">
 <div class="topbar-brand">
 <button id="editorHomeOpen" class="brand editor-home__back" type="button" title="トップページに戻る">ぐるりエディタ</button>
-<span class="editor-version">ver.0.1.128</span>
+<span class="editor-version">ver.0.1.129</span>
 <button id="browseMediaBtn" class="browse-media-btn" type="button" aria-expanded="false" aria-controls="mediaPanel">素材追加</button>
 <details class="editor-header-menu" id="editorFileMenu">
 <summary>ファイル</summary>
@@ -80,6 +80,7 @@
 <form id="exportSettingsForm" class="export-work-panel">
 <div class="export-work-header"><h2 id="exportSettingsTitle">ぐるり作品として書き出す</h2><button id="exportCancelBtn" type="button" aria-label="閉じる">×</button></div>
 <div class="export-work-content">
+<label>書き出し形式 <select id="exportFormat"><option value="single">単一HTMLで書き出し</option><option value="separate">素材別々.Zip</option></select></label>
 <label>作品タイトル <input id="exportTitle" type="text" maxlength="120" required placeholder="作品タイトル"></label>
 <label>作者名 <input id="exportAuthor" type="text" maxlength="120" required placeholder="作者名"></label>
 <div class="export-cover-setting">
@@ -310,6 +311,9 @@ const editorTranslations={
 '決定':'Confirm',
 'やり直す':'Retry',
 'ZIPファイル名':'ZIP Filename',
+'書き出し形式':'Export Format',
+'単一HTMLで書き出し':'Export as Single HTML',
+'素材別々.Zip':'Separate Assets (.zip)',
 '書き出す':'Export',
 'ドラッグ：カメラ回転 ／ ホイール：ズーム。画角を決めて「決定」を押してください。':'Drag to rotate / Scroll to zoom. Choose the view and press Confirm.',
 'リスタート地点に指定する':'Set as Restart Point',
@@ -1320,3 +1324,5 @@ loadHomeContent().then(()=>setLanguage(document.documentElement.lang==='en'?'en'
 </script>
 </body>
 </html>
+
+
