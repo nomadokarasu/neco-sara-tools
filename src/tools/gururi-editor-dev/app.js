@@ -4947,6 +4947,22 @@ draw();
 draw();
 }
 
+function panoramaTextureLimit(gl){
+const max=gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048;
+if(!window.GURURI_EXPORTED_WORK)return max;
+const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.matchMedia('(pointer: coarse)').matches;
+if(!mobile)return max;
+return Math.min(max,navigator.deviceMemory&&navigator.deviceMemory<=4?2048:4096);
+}
+function panoramaFitSize(width,height,limit){
+const scale=Math.min(1,limit/Math.max(width,height));
+return {width:Math.max(1,Math.floor(width*scale)),height:Math.max(1,Math.floor(height*scale))};
+}
+function panoramaCompositeSize(width,height){
+if(!window.GURURI_EXPORTED_WORK)return {width,height};
+const renderer=getPanoramaRenderer(gameCanvas);
+return panoramaFitSize(width,height,renderer?renderer.textureLimit:2048);
+}
 function getPanoramaRenderer(canvas){
 let renderer=panoramaRenderers.get(canvas);
 if(renderer)return renderer;
@@ -5010,6 +5026,7 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
 renderer={
 gl,
+textureLimit:panoramaTextureLimit(gl),
 program,
 buffer,
 texture,
@@ -5042,8 +5059,10 @@ ctx.fillText('WebGLを利用できません',canvas.width/2,canvas.height/2);
 return;
 }
 const gl=renderer.gl;
-const displayWidth=Math.max(1,Math.round(canvas.clientWidth*(window.devicePixelRatio||1)));
-const displayHeight=Math.max(1,Math.round(canvas.clientHeight*(window.devicePixelRatio||1)));
+const pixelRatio=window.devicePixelRatio||1;
+const viewportLimit=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+const renderLimit=Math.min(renderer.textureLimit,viewportLimit[0],viewportLimit[1]);
+const {width:displayWidth,height:displayHeight}=panoramaFitSize(Math.max(1,Math.round(canvas.clientWidth*pixelRatio)),Math.max(1,Math.round(canvas.clientHeight*pixelRatio)),renderLimit);
 if(canvas.width!==displayWidth||canvas.height!==displayHeight){
 canvas.width=displayWidth;
 canvas.height=displayHeight;
@@ -5074,7 +5093,32 @@ if(isVideo||renderer.image!==world.image||
 (compositeVersion===undefined&&world.image instanceof HTMLCanvasElement)||
 (compositeVersion!==undefined&&renderer.compositeVersion!==compositeVersion)){
 gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,world.image);
+const source=world.image;
+const sourceWidth=source.videoWidth||source.naturalWidth||source.width;
+const sourceHeight=source.videoHeight||source.naturalHeight||source.height;
+if(!sourceWidth||!sourceHeight)return;
+let uploadSource=source;
+if(Math.max(sourceWidth,sourceHeight)>renderer.textureLimit){
+const size=panoramaFitSize(sourceWidth,sourceHeight,renderer.textureLimit);
+const resized=renderer.uploadCanvas||(renderer.uploadCanvas=document.createElement('canvas'));
+if(resized.width!==size.width||resized.height!==size.height){resized.width=size.width;resized.height=size.height;}
+const ctx=resized.getContext('2d');
+if(!ctx)return;
+ctx.clearRect(0,0,size.width,size.height);
+ctx.drawImage(source,0,0,size.width,size.height);
+uploadSource=resized;
+}else if(renderer.uploadCanvas){
+renderer.uploadCanvas.width=0;
+renderer.uploadCanvas.height=0;
+renderer.uploadCanvas=null;
+}
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,uploadSource);
+const uploadError=gl.getError();
+if(uploadError!==gl.NO_ERROR){
+renderer.image=null;
+console.warn('Panorama texture upload failed',uploadError,sourceWidth,sourceHeight,renderer.textureLimit);
+return;
+}
 renderer.image=world.image;
 renderer.compositeVersion=compositeVersion;
 }
@@ -7589,8 +7633,10 @@ function renderTemporaryWorldOverlay(backgroundWorld,backgroundImage){
 const overlay=temporaryWorldOverlay;
 if(!overlay||!overlay.image)return false;
 const source=backgroundImage||backgroundWorld?.image||null;
-const width=source?.videoWidth||source?.naturalWidth||source?.width||overlay.image.naturalWidth||overlay.image.width||2048;
-const height=source?.videoHeight||source?.naturalHeight||source?.height||overlay.image.naturalHeight||overlay.image.height||1024;
+const {width,height}=panoramaCompositeSize(
+source?.videoWidth||source?.naturalWidth||source?.width||overlay.image.naturalWidth||overlay.image.width||2048,
+source?.videoHeight||source?.naturalHeight||source?.height||overlay.image.naturalHeight||overlay.image.height||1024
+);
 if(!overlay.canvas){overlay.canvas=document.createElement('canvas');overlay.ctx=overlay.canvas.getContext('2d');}
 if(!overlay.ctx)return false;
 if(overlay.canvas.width!==width||overlay.canvas.height!==height){overlay.canvas.width=width;overlay.canvas.height=height;}
@@ -10231,7 +10277,7 @@ function getFolderMedia(folder){return mediaLibrary.find(m=>m.id===folderBacker(
 function recompositeFolder(folder){
  const base=getFolderMedia(folder);if(!base)return null;
  const source=base.image||base.video;if(!source)return null;
- const width=base.width||2048,height=base.height||1024;
+const {width,height}=panoramaCompositeSize(base.width||2048,base.height||1024);
  let comp=worldComposites.get(folder.id);
  if(!comp){const canvas=document.createElement('canvas');comp={canvas,ctx:canvas.getContext('2d')};worldComposites.set(folder.id,comp);}
  if(comp.canvas.width!==width||comp.canvas.height!==height){comp.canvas.width=width;comp.canvas.height=height;}
@@ -10892,5 +10938,4 @@ if(source)drawClickLassoOverlay(clickNode,source);
 });
 });
 editorSettingsResizeObserver.observe(settingsPanel);
-
 
