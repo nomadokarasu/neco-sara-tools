@@ -3463,6 +3463,31 @@ async function importPngSequence(files,fps=8,preserveOrder=false){
  }catch(e){throw e;}
 }
 async function importMediaFile(file){
+if(file.name.toLowerCase().endsWith('.webp')){
+const url=URL.createObjectURL(file);
+try{
+const image=await new Promise((resolve,reject)=>{
+const img=new Image();
+img.onload=()=>resolve(img);
+img.onerror=()=>reject(new Error('WebP画像を読み込めませんでした。'));
+img.src=url;
+});
+const canvas=document.createElement('canvas');
+canvas.width=image.naturalWidth;
+canvas.height=image.naturalHeight;
+const ctx=canvas.getContext('2d');
+if(!ctx)throw new Error('画像の変換に失敗しました。');
+ctx.drawImage(image,0,0);
+const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+if(!blob)throw new Error('WebP画像をPNGに変換できませんでした。');
+file=new File([blob],file.name.replace(/\.webp$/i,'.png'),{type:'image/png'});
+canvas.width=0;
+canvas.height=0;
+}finally{
+URL.revokeObjectURL(url);
+}
+}
+
 const extension=file.name.toLowerCase();
 const isPng=extension.endsWith('.png');
 const isJpg=extension.endsWith('.jpg')||extension.endsWith('.jpeg');
