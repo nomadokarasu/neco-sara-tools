@@ -36,6 +36,7 @@ button{cursor:pointer}
 .connections{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
 .workspace.is-panning{cursor:grabbing}
 .workspace.is-zooming{cursor:ns-resize}
+body.is-connecting,body.is-connecting *{cursor:crosshair!important}
 .workspace.is-panning .node,.workspace.is-zooming .node{cursor:inherit}
 .node{position:absolute;min-width:150px;background:#fff;border:1px solid #b8bec7;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);user-select:none;pointer-events:auto;cursor:grab;touch-action:none}
 .node:active{cursor:grabbing}
