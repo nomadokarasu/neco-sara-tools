@@ -36,6 +36,7 @@ button{cursor:pointer}
 .connections{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
 .workspace.is-panning{cursor:grabbing}
 .workspace.is-zooming{cursor:ns-resize}
+body.is-connecting,body.is-connecting *{cursor:crosshair!important}
 .workspace.is-panning .node,.workspace.is-zooming .node{cursor:inherit}
 .node{position:absolute;min-width:150px;background:#fff;border:1px solid #b8bec7;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08);user-select:none;pointer-events:auto;cursor:grab;touch-action:none}
 .node:active{cursor:grabbing}
@@ -145,7 +146,7 @@ button{cursor:pointer}
 .click-preview-wrap{
 position:relative;
 width:100%;
-max-width:320px;
+max-width:none;
 aspect-ratio:var(--game-aspect,16/9);
 }
 .click-preview-wrap .world-preview{display:block;width:100%;height:100%}
@@ -1051,7 +1052,7 @@ gap:4px;
 .export-work-footer button:hover{background:#5b5b5b}
 
 /* Exported work cover-camera controls */
-.export-cover-setting{display:flex;flex-direction:column;gap:8px;margin:12px 0}.export-cover-label{font-weight:600}.export-cover-camera{position:relative;width:100%;max-width:640px;aspect-ratio:16/9;background:#111;border-radius:8px;overflow:hidden}.export-cover-camera canvas,.export-cover-camera img{width:100%;height:100%;display:block;object-fit:cover;touch-action:none}.export-cover-camera [hidden]{display:none!important}#exportCoverEmpty{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;pointer-events:none}.export-cover-actions{display:flex;gap:8px;flex-wrap:wrap}.export-cover-actions button{padding:8px 14px;border-radius:6px;cursor:pointer}.export-cover-help{font-size:12px;opacity:.8;margin:0}
+.export-cover-setting{display:flex;flex-direction:column;gap:8px;margin:12px 0}.export-cover-label{font-weight:600}.export-cover-camera{position:relative;width:100%;max-width:480px;aspect-ratio:1/1;background:#111;border-radius:8px;overflow:hidden}.export-cover-camera canvas,.export-cover-camera img{width:100%;height:100%;display:block;object-fit:cover;touch-action:none}.export-cover-camera [hidden]{display:none!important}#exportCoverEmpty{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;pointer-events:none}.export-cover-actions{display:flex;gap:8px;flex-wrap:wrap}.export-cover-actions button{padding:8px 14px;border-radius:6px;cursor:pointer}.export-cover-help{font-size:12px;opacity:.8;margin:0}
 
 /* Draggable settings / graph boundary */
 .main-layout{grid-template-columns:minmax(0,1fr) 8px minmax(240px,var(--editor-sidebar-width,320px));}
