@@ -64,7 +64,7 @@ const scene = new THREE.Scene();
 ================================ */
 
 const APP_VERSION =
-"2.0.19";
+"2.0.23";
 
 
 const appVersionElements =
@@ -11907,6 +11907,11 @@ closeAllAppMenus();
 
 closeMobileSettingsMenu();
 
+if (!openSourceLicensesFrame.hasAttribute("src")) {
+openSourceLicensesFrame.src =
+openSourceLicensesFrame.dataset.src;
+}
+
 openSourceLicensesPanel.classList.add(
 "is-open"
 );
@@ -19447,7 +19452,7 @@ window.addEventListener(
 () => {
 
 navigator.serviceWorker.register(
-"./service-worker.js?v=2.0.19",
+"./service-worker.js?v=2.0.23",
 {
 updateViaCache: "none"
 }
