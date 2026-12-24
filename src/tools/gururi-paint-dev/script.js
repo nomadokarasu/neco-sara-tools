@@ -11907,6 +11907,11 @@ closeAllAppMenus();
 
 closeMobileSettingsMenu();
 
+if (!openSourceLicensesFrame.hasAttribute("src")) {
+openSourceLicensesFrame.src =
+openSourceLicensesFrame.dataset.src;
+}
+
 openSourceLicensesPanel.classList.add(
 "is-open"
 );
