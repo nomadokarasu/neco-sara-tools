@@ -4220,3 +4220,23 @@ grid-template-columns: 1fr;
         font-size: clamp(20px, 6vw, 36px);
     }
 }
+
+#downloadGuideButton {
+margin-left: auto;
+text-decoration: none;
+flex-shrink: 0;
+}
+#downloadGuideButton:not([hidden]) + #languageButton {
+margin-left: 0;
+}
+#downloadGuideButton[hidden] {
+display: none !important;
+}
+@media (max-width: 700px) {
+#downloadGuideButton {
+display: none !important;
+}
+#downloadGuideButton:not([hidden]) + #languageButton {
+margin-left: auto;
+}
+}

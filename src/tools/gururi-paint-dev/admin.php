@@ -1077,6 +1077,23 @@ $pagePost
 }
 }
 
+if ($error === '' && $app === 'paint') {
+$buttonPost = is_array($_POST['downloadButton'] ?? null) ? $_POST['downloadButton'] : [];
+$buttonUrl = postedText($buttonPost, 'url');
+$buttonColor = postedText($buttonPost, 'color');
+if (!validPublicUrl($buttonUrl) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $buttonColor)) {
+$error = '誘導ボタンのURLまたは色が正しくありません。';
+} else {
+$newContent['downloadButton'] = [
+'enabled' => isset($buttonPost['enabled']),
+'ja' => postedText($buttonPost, 'ja'),
+'en' => postedText($buttonPost, 'en'),
+'url' => $buttonUrl,
+'color' => $buttonColor
+];
+}
+}
+
 if ($error === '') {
 $json =
 json_encode(
@@ -1646,6 +1663,21 @@ value="<?= escapeHtml($value) ?>"
 </div>
 
 </section>
+
+<?php if ($app === 'paint'): ?>
+<?php $downloadButton = (array) ($content['downloadButton'] ?? []); ?>
+<section class="admin__section">
+<h2 class="admin__section-title">誘導ボタン設定</h2>
+<label class="admin__field"><input type="checkbox" name="downloadButton[enabled]" <?= !empty($downloadButton['enabled']) ? 'checked' : '' ?>> 表示する</label>
+<?php foreach (['ja' => '表示テキスト（日本語）', 'en' => '表示テキスト（英語）', 'url' => 'リンク先URL'] as $key => $label): ?>
+<label class="admin__field">
+<span class="admin__label"><?= escapeHtml($label) ?></span>
+<input class="admin__input" type="<?= $key === 'url' ? 'url' : 'text' ?>" name="downloadButton[<?= escapeHtml($key) ?>]" value="<?= escapeHtml((string) ($downloadButton[$key] ?? ['ja' => 'ダウンロード版はこちら', 'en' => 'Download for Windows', 'url' => ''][$key])) ?>">
+</label>
+<?php endforeach; ?>
+<label class="admin__field"><span class="admin__label">ボタンの色</span><input type="color" name="downloadButton[color]" value="<?= escapeHtml((string) ($downloadButton['color'] ?? '#2563eb')) ?>"></label>
+</section>
+<?php endif; ?>
 
 <section class="admin__section">
 
