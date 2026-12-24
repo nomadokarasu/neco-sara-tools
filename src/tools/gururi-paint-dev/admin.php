@@ -24,8 +24,11 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
-$credentialsPath =
-__DIR__ . '/.admin-credentials.php';
+// Apache Basic認証を通過した管理者のみ許可する。
+if (empty($_SERVER['REMOTE_USER']) && empty($_SERVER['PHP_AUTH_USER'])) {
+http_response_code(403);
+exit('Forbidden');
+}
 
 // 保存先を製品別に固定し、POSTの切替値は必ず検証する。
 $requestedApp = (string) ($_POST['app'] ?? $_GET['app'] ?? 'paint');
@@ -534,9 +537,6 @@ $_SESSION['csrf_token'];
 $message = '';
 $error = '';
 
-$isSetup =
-!is_file($credentialsPath);
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $postedToken =
 (string) ($_POST['csrf_token'] ?? '');
@@ -554,152 +554,6 @@ $error =
 }
 }
 
-if (
-$error === '' &&
-$isSetup &&
-$_SERVER['REQUEST_METHOD'] === 'POST' &&
-($_POST['action'] ?? '') === 'setup'
-) {
-$username =
-trim(
-(string) ($_POST['username'] ?? '')
-);
-
-$password =
-(string) ($_POST['password'] ?? '');
-
-$passwordConfirm =
-(string) ($_POST['password_confirm'] ?? '');
-
-if (
-$username === '' ||
-mb_strlen($username) > 100
-) {
-$error =
-'ユーザー名を入力してください。';
-} elseif (mb_strlen($password) < 12) {
-$error =
-'パスワードは12文字以上にしてください。';
-} elseif ($password !== $passwordConfirm) {
-$error =
-'確認用パスワードが一致していません。';
-} else {
-$credentials = [
-'username' => $username,
-'passwordHash' => password_hash(
-$password,
-PASSWORD_DEFAULT
-)
-];
-
-$credentialsPhp =
-"<?php\nreturn " .
-var_export(
-$credentials,
-true
-) .
-";\n";
-
-$result =
-file_put_contents(
-$credentialsPath,
-$credentialsPhp,
-LOCK_EX
-);
-
-if ($result === false) {
-$error =
-'認証設定を保存できませんでした。';
-} else {
-@chmod(
-$credentialsPath,
-0600
-);
-
-session_regenerate_id(true);
-
-$_SESSION['admin_logged_in'] =
-true;
-
-$isSetup =
-false;
-
-$message =
-'管理者アカウントを設定しました。';
-}
-}
-}
-
-if (
-$error === '' &&
-!$isSetup &&
-$_SERVER['REQUEST_METHOD'] === 'POST' &&
-($_POST['action'] ?? '') === 'login'
-) {
-$credentials =
-require $credentialsPath;
-
-$username =
-(string) ($_POST['username'] ?? '');
-
-$password =
-(string) ($_POST['password'] ?? '');
-
-$validUsername =
-isset($credentials['username']) &&
-is_string($credentials['username']) &&
-hash_equals(
-$credentials['username'],
-$username
-);
-
-$validPassword =
-isset($credentials['passwordHash']) &&
-is_string($credentials['passwordHash']) &&
-password_verify(
-$password,
-$credentials['passwordHash']
-);
-
-if (
-$validUsername &&
-$validPassword
-) {
-session_regenerate_id(true);
-
-$_SESSION['admin_logged_in'] =
-true;
-
-header(
-'Location: admin.php?app=' . rawurlencode($app)
-);
-
-exit;
-}
-
-$error =
-'ユーザー名またはパスワードが違います。';
-}
-
-if (
-$error === '' &&
-$_SERVER['REQUEST_METHOD'] === 'POST' &&
-($_POST['action'] ?? '') === 'logout'
-) {
-$_SESSION = [];
-
-session_destroy();
-
-header(
-'Location: admin.php?app=' . rawurlencode($app)
-);
-
-exit;
-}
-
-$isLoggedIn =
-($_SESSION['admin_logged_in'] ?? false) === true;
-
 $content =
 loadHomeContent(
 $contentPath,
@@ -708,7 +562,6 @@ $defaultContent
 
 if (
 $error === '' &&
-$isLoggedIn &&
 $_SERVER['REQUEST_METHOD'] === 'POST' &&
 ($_POST['action'] ?? '') === 'save'
 ) {
@@ -1366,37 +1219,10 @@ grid-template-columns: 1fr;
 
 <h1 class="admin__title">ぐるり 管理画面</h1>
 
-<?php if ($isLoggedIn): ?>
-
 <nav aria-label="管理対象" style="margin:0 0 20px;display:flex;gap:10px;flex-wrap:wrap">
 <a href="admin.php?app=paint" style="padding:10px 16px;border:1px solid #181818;border-radius:4px;color:<?= $app === 'paint' ? '#fff' : '#181818' ?>;background:<?= $app === 'paint' ? '#181818' : '#fff' ?>;text-decoration:none">ぐるりペイント</a>
 <a href="admin.php?app=editor" style="padding:10px 16px;border:1px solid #181818;border-radius:4px;color:<?= $app === 'editor' ? '#fff' : '#181818' ?>;background:<?= $app === 'editor' ? '#181818' : '#fff' ?>;text-decoration:none">ぐるりエディタ</a>
 </nav>
-
-<form method="post">
-
-<input
-type="hidden"
-name="csrf_token"
-value="<?= escapeHtml($csrfToken) ?>"
->
-
-<input
-type="hidden"
-name="action"
-value="logout"
->
-
-<button
-class="admin__button admin__button--secondary"
-type="submit"
->
-ログアウト
-</button>
-
-</form>
-
-<?php endif; ?>
 
 </header>
 
@@ -1416,163 +1242,7 @@ type="submit"
 
 <?php endif; ?>
 
-<?php if ($isSetup): ?>
 
-<section class="admin__panel">
-
-<h2 class="admin__section-title">
-初回設定
-</h2>
-
-<form method="post">
-
-<input
-type="hidden"
-name="csrf_token"
-value="<?= escapeHtml($csrfToken) ?>"
->
-
-<input
-type="hidden"
-name="action"
-value="setup"
->
-
-<label class="admin__field">
-
-<span class="admin__label">
-ユーザー名
-</span>
-
-<input
-class="admin__input"
-type="text"
-name="username"
-autocomplete="username"
-required
->
-
-</label>
-
-<label class="admin__field">
-
-<span class="admin__label">
-パスワード（12文字以上）
-</span>
-
-<input
-class="admin__input"
-type="password"
-name="password"
-autocomplete="new-password"
-minlength="12"
-required
->
-
-</label>
-
-<label class="admin__field">
-
-<span class="admin__label">
-パスワード確認
-</span>
-
-<input
-class="admin__input"
-type="password"
-name="password_confirm"
-autocomplete="new-password"
-minlength="12"
-required
->
-
-</label>
-
-<div class="admin__actions">
-
-<button
-class="admin__button"
-type="submit"
->
-管理者を設定
-</button>
-
-</div>
-
-</form>
-
-</section>
-
-<?php elseif (!$isLoggedIn): ?>
-
-<section class="admin__panel">
-
-<h2 class="admin__section-title">
-ログイン
-</h2>
-
-<form method="post">
-
-<input
-type="hidden"
-name="csrf_token"
-value="<?= escapeHtml($csrfToken) ?>"
->
-
-<input
-type="hidden"
-name="action"
-value="login"
->
-
-<label class="admin__field">
-
-<span class="admin__label">
-ユーザー名
-</span>
-
-<input
-class="admin__input"
-type="text"
-name="username"
-autocomplete="username"
-required
->
-
-</label>
-
-<label class="admin__field">
-
-<span class="admin__label">
-パスワード
-</span>
-
-<input
-class="admin__input"
-type="password"
-name="password"
-autocomplete="current-password"
-required
->
-
-</label>
-
-<div class="admin__actions">
-
-<button
-class="admin__button"
-type="submit"
->
-ログイン
-</button>
-
-</div>
-
-</form>
-
-</section>
-
-<?php else: ?>
 
 <form
 class="admin__panel"
@@ -3568,7 +3238,7 @@ reindexRelatedPages();
 reindexRelatedPages();
 </script>
 
-<?php endif; ?>
+
 
 </main>
 
