@@ -1,4 +1,3 @@
-
 import * as THREE from
 "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
 
@@ -65,7 +64,7 @@ const scene = new THREE.Scene();
 ================================ */
 
 const APP_VERSION =
-"2.0.17";
+"2.0.18";
 
 
 const appVersionElements =
@@ -2264,7 +2263,41 @@ element.removeAttribute(
 }
 
 
+const downloadGuideButton = document.getElementById("downloadGuideButton");
+let downloadGuideViewed = false;
+function renderDownloadGuide() {
+const config = homeContent?.downloadButton;
+const label = typeof config?.[currentLanguage] === "string" ? config[currentLanguage].trim() : "";
+let url;
+try { url = new URL(config?.url); } catch {}
+const valid = config?.enabled === true && label && url && ["http:", "https:"].includes(url.protocol);
+downloadGuideButton.hidden = !valid;
+if (!valid) {
+downloadGuideButton.removeAttribute("href");
+return;
+}
+downloadGuideButton.href = url.href;
+downloadGuideButton.textContent = label;
+const color = /^#[0-9a-f]{6}$/i.test(config.color) ? config.color : "#2563eb";
+downloadGuideButton.style.backgroundColor = color;
+const rgb = color.slice(1).match(/../g).map(v => parseInt(v, 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const automaticTextColor = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.179 ? "#000" : "#fff";
+const textColor = /^#[0-9a-f]{6}$/i.test(config.textColor) ? config.textColor : automaticTextColor;
+downloadGuideButton.style.color = textColor;
+trackDownloadGuideView();
+}
+function trackDownloadGuideView() {
+if (downloadGuideViewed || downloadGuideButton.hidden || homePage.classList.contains("is-open") || window.matchMedia("(max-width: 700px)").matches) return;
+downloadGuideViewed = trackGAEvent("download_button_view", {language: currentLanguage});
+}
+downloadGuideButton.addEventListener("click", () => {
+trackGAEvent("download_button_click", {language: currentLanguage, link_url: downloadGuideButton.href});
+});
+new MutationObserver(trackDownloadGuideView).observe(homePage, {attributes: true, attributeFilter: ["class"]});
+window.matchMedia("(max-width: 700px)").addEventListener("change", trackDownloadGuideView);
+
 function renderHomePage() {
+renderDownloadGuide();
 
 homeLanguageButtons.forEach(
 (button) => {
@@ -19394,7 +19427,7 @@ window.addEventListener(
 () => {
 
 navigator.serviceWorker.register(
-"./service-worker.js?v=2.0.17",
+"./service-worker.js?v=2.0.18-download1",
 {
 updateViaCache: "none"
 }
