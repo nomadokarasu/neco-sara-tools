@@ -64,7 +64,7 @@ const scene = new THREE.Scene();
 ================================ */
 
 const APP_VERSION =
-"2.0.18";
+"2.0.19";
 
 
 const appVersionElements =
@@ -711,8 +711,16 @@ savedLanguage = null;
 }
 
 
+const urlLanguage =
+new URLSearchParams(
+window.location.search
+).get("lang");
+
 let currentLanguage =
-savedLanguage === "ja" ||
+urlLanguage === "ja" ||
+urlLanguage === "en"
+? urlLanguage
+: savedLanguage === "ja" ||
 savedLanguage === "en"
 ? savedLanguage
 : "ja";
@@ -2268,8 +2276,20 @@ let downloadGuideViewed = false;
 function renderDownloadGuide() {
 const config = homeContent?.downloadButton;
 const label = typeof config?.[currentLanguage] === "string" ? config[currentLanguage].trim() : "";
+const urlCandidates = currentLanguage === "en"
+? [config?.urlEn, config?.urlJa, config?.url]
+: [config?.urlJa, config?.urlEn, config?.url];
 let url;
-try { url = new URL(config?.url); } catch {}
+for (const candidate of urlCandidates) {
+if (typeof candidate !== "string" || !candidate.trim()) continue;
+try {
+const parsedUrl = new URL(candidate.trim());
+if (["http:", "https:"].includes(parsedUrl.protocol)) {
+url = parsedUrl;
+break;
+}
+} catch {}
+}
 const valid = config?.enabled === true && label && url && ["http:", "https:"].includes(url.protocol);
 downloadGuideButton.hidden = !valid;
 if (!valid) {
@@ -19427,7 +19447,7 @@ window.addEventListener(
 () => {
 
 navigator.serviceWorker.register(
-"./service-worker.js?v=2.0.18-download1",
+"./service-worker.js?v=2.0.19",
 {
 updateViaCache: "none"
 }
