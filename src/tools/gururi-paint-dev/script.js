@@ -2281,7 +2281,9 @@ downloadGuideButton.textContent = label;
 const color = /^#[0-9a-f]{6}$/i.test(config.color) ? config.color : "#2563eb";
 downloadGuideButton.style.backgroundColor = color;
 const rgb = color.slice(1).match(/../g).map(v => parseInt(v, 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-downloadGuideButton.style.color = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.179 ? "#000" : "#fff";
+const automaticTextColor = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.179 ? "#000" : "#fff";
+const textColor = /^#[0-9a-f]{6}$/i.test(config.textColor) ? config.textColor : automaticTextColor;
+downloadGuideButton.style.color = textColor;
 trackDownloadGuideView();
 }
 function trackDownloadGuideView() {

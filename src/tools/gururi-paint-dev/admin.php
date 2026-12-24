@@ -1081,7 +1081,8 @@ if ($error === '' && $app === 'paint') {
 $buttonPost = is_array($_POST['downloadButton'] ?? null) ? $_POST['downloadButton'] : [];
 $buttonUrl = postedText($buttonPost, 'url');
 $buttonColor = postedText($buttonPost, 'color');
-if (!validPublicUrl($buttonUrl) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $buttonColor)) {
+$buttonTextColor = postedText($buttonPost, 'textColor');
+if (!validPublicUrl($buttonUrl) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $buttonColor) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $buttonTextColor)) {
 $error = '誘導ボタンのURLまたは色が正しくありません。';
 } else {
 $newContent['downloadButton'] = [
@@ -1089,7 +1090,8 @@ $newContent['downloadButton'] = [
 'ja' => postedText($buttonPost, 'ja'),
 'en' => postedText($buttonPost, 'en'),
 'url' => $buttonUrl,
-'color' => $buttonColor
+'color' => $buttonColor,
+'textColor' => $buttonTextColor
 ];
 }
 }
@@ -1675,7 +1677,15 @@ value="<?= escapeHtml($value) ?>"
 <input class="admin__input" type="<?= $key === 'url' ? 'url' : 'text' ?>" name="downloadButton[<?= escapeHtml($key) ?>]" value="<?= escapeHtml((string) ($downloadButton[$key] ?? ['ja' => 'ダウンロード版はこちら', 'en' => 'Download for Windows', 'url' => ''][$key])) ?>">
 </label>
 <?php endforeach; ?>
-<label class="admin__field"><span class="admin__label">ボタンの色</span><input type="color" name="downloadButton[color]" value="<?= escapeHtml((string) ($downloadButton['color'] ?? '#2563eb')) ?>"></label>
+<label class="admin__field">
+<span class="admin__label">ボタンの背景色</span>
+<input type="color" name="downloadButton[color]" value="<?= escapeHtml((string) ($downloadButton['color'] ?? '#2563eb')) ?>">
+</label>
+
+<label class="admin__field">
+<span class="admin__label">ボタンの文字色</span>
+<input type="color" name="downloadButton[textColor]" value="<?= escapeHtml((string) ($downloadButton['textColor'] ?? '#ffffff')) ?>">
+</label>
 </section>
 <?php endif; ?>
 
