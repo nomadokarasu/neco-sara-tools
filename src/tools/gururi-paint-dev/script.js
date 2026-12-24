@@ -711,8 +711,16 @@ savedLanguage = null;
 }
 
 
+const urlLanguage =
+new URLSearchParams(
+window.location.search
+).get("lang");
+
 let currentLanguage =
-savedLanguage === "ja" ||
+urlLanguage === "ja" ||
+urlLanguage === "en"
+? urlLanguage
+: savedLanguage === "ja" ||
 savedLanguage === "en"
 ? savedLanguage
 : "ja";
@@ -19427,7 +19435,7 @@ window.addEventListener(
 () => {
 
 navigator.serviceWorker.register(
-"./service-worker.js?v=2.0.21-dev-download1",
+"./service-worker.js?v=2.0.21-dev-download2",
 {
 updateViaCache: "none"
 }
