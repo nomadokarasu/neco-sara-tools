@@ -2,7 +2,7 @@ const CACHE_PREFIX =
 "gururi-paint-dev-";
 
 const CACHE_VERSION =
-"2.0.23";
+"2.0.24";
 
 const CACHE_NAME =
 `${CACHE_PREFIX}${CACHE_VERSION}`;
@@ -11,8 +11,8 @@ const STATIC_RESOURCES = [
 "./",
 "./index.html",
 "./home-content.json",
-"./style.css?v=2.0.23",
-"./script.js?v=2.0.23",
+"./style.css?v=2.0.24",
+"./script.js?v=2.0.24",
 "./oss/open-source-licenses.html",
 "./images/gururi-paint-hero.png",
 "./images/home-title-ja.png",
