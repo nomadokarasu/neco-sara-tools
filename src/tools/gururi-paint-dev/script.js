@@ -64,7 +64,7 @@ const scene = new THREE.Scene();
 ================================ */
 
 const APP_VERSION =
-"2.0.22-dev";
+"2.0.23-dev";
 
 
 const appVersionElements =
@@ -1929,6 +1929,11 @@ setElementText(
 "#welcomeGuideLink",
 t("welcomeGuide")
 );
+
+welcomeGuideLink.href =
+currentLanguage === "en"
+? "https://neco-sara.com/2026/12/19/list-of-articles-related-to-gururi-paint/"
+: "https://neco-sara.com/2026/09/10/howtousegururipaint/";
 
 helpCloseButton.setAttribute(
 "aria-label",
@@ -19452,7 +19457,7 @@ window.addEventListener(
 () => {
 
 navigator.serviceWorker.register(
-"./service-worker.js?v=2.0.22-dev",
+"./service-worker.js?v=2.0.23-dev",
 {
 updateViaCache: "none"
 }
